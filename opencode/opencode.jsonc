@@ -7,6 +7,7 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://127.0.0.1:8898/v1",
+        // Replace E:/basalt with the folder this repo occupies on your machine; the key lives in basalt-config\.
         "apiKey": "{file:E:/basalt/basalt-config/api-key.txt}",
         "headerTimeout": 900000,
         "chunkTimeout": 900000

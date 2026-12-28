@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Model packs verify SHA256 after download; the hashes are the LFS oids Hugging Face publishes for these
+  files and ship in `Basalt-Common.ps1`.
+- `Install-Basalt.ps1` checks `basalt-src` out at the pinned upstream tag before building, fetching and
+  checking out the tag when an older clone is present.
+
+### Changed
+
+- README: states the tested hardware scope (RTX 4080, Ada `sm_89`), corrects the upgrade steps, adds
+  pagefile and TDR notes.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

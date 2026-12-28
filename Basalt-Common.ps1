@@ -27,10 +27,11 @@ function Get-BasaltPaths {
     }
 }
 
-# Model packs installed into basalt-models: file name and exact size in bytes (Hugging Face).
+# Model packs installed into basalt-models: file name, exact size in bytes and SHA256. The hashes are the
+# LFS oids Hugging Face publishes for these files; re-check them whenever the packs change.
 $Script:BasaltPacks = @(
-    @{ File = "Qwen4-35B-A3B-NVFP4.basalt"; Repo = "FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40"; Size = 34384266513 }
-    @{ File = "Qwen3.8-FN-UD-IQ3_XXS.basalt"; Repo = "FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40"; Size = 87602085467 }
+    @{ File = "Qwen4-35B-A3B-NVFP4.basalt"; Repo = "FahadAlAlawi/Qwen4-35B-A3B-Basalt-RTX40"; Size = 34384266513; Sha256 = "09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0" }
+    @{ File = "Qwen3.8-FN-UD-IQ3_XXS.basalt"; Repo = "FahadAlAlawi/Qwen3.8-Flash-Next-Basalt-RTX40"; Size = 87602085467; Sha256 = "b59b35000409e7a0f1ecaaae2d6c1cbbd4a933697183cffa4724f5dcf1dd9a11" }
 )
 
 # --- Config ------------------------------------------------------------------------------------

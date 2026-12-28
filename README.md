@@ -11,7 +11,8 @@ swaps when a request names the other one.
 
 `qwen4` loads at start. Both models run on a 16 GB RTX 4080: `kv: int8`, and experts that do not fit in
 VRAM stay in page-locked RAM (`resident-experts: true`). Built on
-[Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40) v0.3.20.
+[Basalt-RTX40](https://github.com/FahadAlAlawi/Basalt-RTX40) v0.3.20. Tested scope: RTX 4080 16 GB
+(Ada, `sm_89`); the image compiles CUDA for `sm_89` only, so other GPUs are untested.
 
 ## Quick start
 
@@ -157,14 +158,19 @@ opencode run --model basalt/qwen38 "Reply with exactly: ok"
 - **WSL memory:** `%USERPROFILE%\.wslconfig` gives WSL 64 GB. WSL2 caps page-locked memory at 45% of that
   (about 28.8 GB), which bounds the resident-expert arena. After editing `.wslconfig`, run `wsl --shutdown`
   and restart Docker Desktop.
+- **Pagefile:** resident experts draw on system commit (RAM + pagefile). The 16 GB pagefile has held so far;
+  if a load reports `commit charge`, raise it.
+- **TDR:** the GPU also drives the desktop. If a long prefill trips the driver timeout, raise `TdrDelay`
+  under `HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers` (Basalt-RTX40 docs recommend this).
 - **Docker memory limit:** do not set one. The engine plans from host RAM, and a low limit gets the container
   killed.
 - **Windows Defender:** exclude the repo folder and `E:\docker`; scans slow down model loads.
 - **Hugging Face:** `Install-Basalt.ps1` reads `HF_TOKEN` (or `HF_CLI_TOKEN`) from `.env` and never prints
   it. The xet downloader does not resume a failed file; rerun the installer and the failed pack starts over.
-- **Upgrades:** bump `$Script:BasaltVersion`, `$Script:BasaltReleaseTag` and `$Script:BasaltPacks` in
-  `Basalt-Common.ps1`; delete `basalt-src` if the tag changed; run `.\Install-Basalt.ps1 -RebuildImage`.
-  `Switch-Basalt.ps1` recreates the container when the image changes.
+- **Upgrades:** bump `$Script:BasaltVersion` and the `$Script:BasaltPacks` entries (file, size, SHA256) in
+  `Basalt-Common.ps1`, then run `.\Install-Basalt.ps1`. The installer builds the new image tag and moves
+  `basalt-src` to the pinned tag itself (fetch + checkout; delete the folder and rerun if it carries local
+  changes). `Switch-Basalt.ps1` recreates the container when the image changes.
 - **Backups:** `basalt-models\` and `basalt-data\` are local state. Back them up only if re-downloading
   114 GB is expensive.
 

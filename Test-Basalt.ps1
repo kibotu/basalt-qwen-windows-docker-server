@@ -91,4 +91,15 @@ Assert ($Joined -match "mount /data C:/other") "data mount drift reported"
 Assert ($Joined -match "mount /models writable") "read-only mount drift reported"
 Assert ($Joined -match "missing /run/secrets mount") "missing secrets mount reported"
 
+# --- pinned upstream and model packs -----------------------------------------------------------------
+Assert ($Script:BasaltReleaseTag -eq "Basalt-RTX40-v$($Script:BasaltVersion)") "release tag derives from the pinned version"
+Assert ($Script:BasaltImage -eq "basalt-rtx40:$($Script:BasaltVersion)") "image name derives from the pinned version"
+Assert ($Script:BasaltPacks.Count -eq 2) "two model packs are pinned"
+foreach ($Pack in $Script:BasaltPacks) {
+    Assert ("$($Pack.File)" -like "*.basalt") "pack file is a .basalt pack: $($Pack.File)"
+    Assert ("$($Pack.Repo)" -like "FahadAlAlawi/*") "pack downloads from the pinned HF org: $($Pack.Repo)"
+    Assert ([int64]$Pack.Size -gt 0) "pack has a size: $($Pack.File)"
+    Assert ("$($Pack.Sha256)" -cmatch '^[0-9a-f]{64}$') "pack has a lowercase SHA256: $($Pack.File)"
+}
+
 Write-Host "All $Checks checks passed."

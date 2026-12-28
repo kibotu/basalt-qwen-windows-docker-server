@@ -69,6 +69,40 @@ function Test-BasaltPack {
     return ((Get-Item -LiteralPath $File).Length -eq [int64]$Pack.Size)
 }
 
+# The build must use the pinned tag: a stale basalt-src would be compiled and tagged as the new version.
+function Set-BasaltSource {
+    if (-not (Test-Path -LiteralPath (Join-Path $Paths.Source "Dockerfile"))) {
+        if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+            Fail "git not found and $($Paths.Source) is missing. Install git, then rerun."
+        }
+        Write-Host "Cloning $($Script:BasaltRepoUrl) at $($Script:BasaltReleaseTag) ..."
+        git clone --depth 1 --branch $Script:BasaltReleaseTag $Script:BasaltRepoUrl $Paths.Source
+        if ($LASTEXITCODE -ne 0) { Fail "git clone failed. If $($Paths.Source) exists but is incomplete, delete it and rerun." }
+        return
+    }
+
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Fail "git not found, so the version of $($Paths.Source) cannot be verified. Install git, then rerun."
+    }
+
+    $Previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $Tag = "$(git -C $Paths.Source describe --tags --exact-match 2>$null)".Trim()
+        if ($LASTEXITCODE -ne 0) { $Tag = "" }
+        if ($Tag -ne $Script:BasaltReleaseTag) {
+            Write-Host "$($Paths.Source) is at '$Tag', but the scripts pin $($Script:BasaltReleaseTag). Fetching that tag ..." -ForegroundColor Yellow
+            git -C $Paths.Source fetch --depth 1 origin tag $Script:BasaltReleaseTag
+            if ($LASTEXITCODE -ne 0) { Fail "Could not fetch $($Script:BasaltReleaseTag). Delete basalt-src and rerun to re-clone." }
+            git -C $Paths.Source checkout $Script:BasaltReleaseTag
+            if ($LASTEXITCODE -ne 0) { Fail "Could not check out $($Script:BasaltReleaseTag) in basalt-src (local changes?). Delete the folder and rerun to re-clone." }
+        }
+    }
+    finally {
+        $ErrorActionPreference = $Previous
+    }
+}
+
 Write-Host "==========================================" -ForegroundColor Green
 Write-Host "       BASALT WINDOWS INSTALLER"
 Write-Host "==========================================" -ForegroundColor Green
@@ -285,14 +319,7 @@ finally { $ErrorActionPreference = $Previous }
 $HasImage = ($LASTEXITCODE -eq 0)
 
 if ($RebuildImage -or -not $HasImage) {
-    if (-not (Test-Path -LiteralPath (Join-Path $Paths.Source "Dockerfile"))) {
-        if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-            Fail "git not found and $($Paths.Source) is missing. Install git, then rerun."
-        }
-        Write-Host "Cloning $($Script:BasaltRepoUrl) at $($Script:BasaltReleaseTag) ..."
-        git clone --depth 1 --branch $Script:BasaltReleaseTag $Script:BasaltRepoUrl $Paths.Source
-        if ($LASTEXITCODE -ne 0) { Fail "git clone failed." }
-    }
+    Set-BasaltSource
     Write-Host "Building $Image for sm_89 (Ada) with the qwen4exp engine. This compiles CUDA and can take 20-40 minutes."
     docker build --build-arg BASALT_MODELS="qwen4exp" -t $Image -t basalt-rtx40:latest $Paths.Source
     if ($LASTEXITCODE -ne 0) { Fail "Docker build failed. See the output above." }
@@ -342,7 +369,13 @@ foreach ($Pack in $Script:BasaltPacks) {
     if (-not (Test-BasaltPack -Pack $Pack)) {
         Fail "$($Pack.File) in $($Paths.Models) does not have the expected size. Delete it and rerun."
     }
-    Write-Host "$($Pack.File) downloaded." -ForegroundColor Green
+    # Only a fresh download is hashed: re-reading 114 GB on every rerun buys little over the size check.
+    Write-Host "Verifying the SHA256 of $($Pack.File) ..."
+    $Hash = (Get-FileHash -LiteralPath (Join-Path $Paths.Models $Pack.File) -Algorithm SHA256).Hash
+    if ($Hash -ne $Pack.Sha256) {
+        Fail "$($Pack.File) has the wrong SHA256 (got $Hash, expected $($Pack.Sha256)). Delete it and rerun."
+    }
+    Write-Host "$($Pack.File) downloaded and verified." -ForegroundColor Green
 }
 
 if ($PreviousHfToken) { $env:HF_TOKEN = $PreviousHfToken } else { Remove-Item Env:\HF_TOKEN -ErrorAction SilentlyContinue }
