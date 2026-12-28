@@ -1,0 +1,52 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "basalt/qwen4",
+  "providers": {
+    "basalt": {
+      "name": "Basalt (RTX40 local)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:8898/v1",
+        "apiKey": "{file:E:/basalt/basalt-config/api-key.txt}",
+        "headerTimeout": 900000,
+        "chunkTimeout": 900000
+      },
+      "models": {
+        "qwen4": {
+          "name": "Qwen4 35B A3B (NVFP4, Basalt)",
+          "type": "chat",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"], "toggle": true }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "variants": [
+            { "id": "low", "settings": { "reasoningEffort": "low" }, "body": { "reasoning_budget_tokens": 2048 } },
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "budget", "body": { "reasoning_budget_tokens": 4096 } }
+          ],
+          "limit": { "context": 1048576, "input": 1044480, "output": 131072 }
+        },
+        "qwen38": {
+          "name": "Qwen3.8 Flash Next (IQ3_XXS, Basalt)",
+          "type": "chat",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"],
+            "reasoning": { "supported": true, "effort": ["low", "medium", "high"], "toggle": true }
+          },
+          "compatibility": { "reasoningField": "reasoning_content" },
+          "variants": [
+            { "id": "low", "settings": { "reasoningEffort": "low" }, "body": { "reasoning_budget_tokens": 2048 } },
+            { "id": "none", "body": { "reasoning_effort": "none" } },
+            { "id": "budget", "body": { "reasoning_budget_tokens": 4096 } }
+          ],
+          "limit": { "context": 262144, "input": 258048, "output": 32768 }
+        }
+      }
+    }
+  }
+}

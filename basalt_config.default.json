@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "alias": "qwen4",
+      "model": "/models/Qwen4-35B-A3B-NVFP4.basalt",
+      "gpu": "0",
+      "kv": "int8",
+      "max-context": 1048576,
+      "vision": "dynamic",
+      "ple-io": "ram"
+    },
+    {
+      "alias": "qwen38",
+      "model": "/models/Qwen3.8-FN-UD-IQ3_XXS.basalt",
+      "gpu": "0",
+      "kv": "int8",
+      "max-context": 262144,
+      "vision": "dynamic"
+    }
+  ],
+  "engine": {
+    "resident-experts": true
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080
+  }
+}
