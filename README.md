@@ -1,5 +1,7 @@
 # Basalt
 
+<video src="https://github.com/kibotu/basalt-qwen-windows-docker-server/releases/download/v0.1.0/recording.mp4" controls width="100%"></video>
+
 A private, OpenAI-compatible LLM server for one Windows + NVIDIA machine. A single Docker container,
 `basalt`, serves two Qwen models through Basalt's router: one model is loaded at a time, and the router
 swaps when a request names the other one.
