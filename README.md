@@ -6,7 +6,7 @@ swaps when a request names the other one.
 
 | Alias | Model | Context | Vision | Pack |
 |---|---|---|---|---|
-| `qwen4` | Qwen4-35B-A3B (NVFP4) | 1M | yes | `Qwen4-35B-A3B-NVFP4.basalt` |
+| `qwen4` | Qwen4-35B-A3B (NVFP4) | 640K | yes | `Qwen4-35B-A3B-NVFP4.basalt` |
 | `qwen38` | Qwen3.8-Flash-Next (UD-IQ3_XXS) | 256K | yes | `Qwen3.8-FN-UD-IQ3_XXS.basalt` |
 
 `qwen4` loads at start. Both models run on a 16 GB RTX 4080: `kv: int8`, and experts that do not fit in
@@ -81,7 +81,7 @@ machine.
 | `models[].model` | `/models/…basalt` | model pack path inside the container |
 | `models[].gpu` | `"0"` | GPU index |
 | `models[].kv` | `int8` | KV cache precision |
-| `models[].max-context` | `1048576`, `262144` | per-conversation token limit; reserves no memory |
+| `models[].max-context` | `655360`, `262144` | per-conversation token limit; reserves no memory |
 | `models[].vision` | `dynamic` | images through the in-engine encoder |
 | `models[].ple-io` | `ram` (`qwen4` only) | keep Qwen4's n-gram table in RAM (~10.7 GiB); faster than `direct` |
 | `engine.resident-experts` | `true` | keep experts that do not fit in VRAM in page-locked RAM |
@@ -94,8 +94,11 @@ Common edits:
 - **Preload another model:** move its entry to the top of `models`.
 - **Change context:** `max-context` limits one conversation. The real cap is the elastic KV ceiling the
   engine reports after loading: search `ceiling=` in `docker logs basalt`, or read
-  `context.elastic_kv_ceiling` from `/v1/status`. If the ceiling is lower than `max-context`, lower
-  `max-context` or free VRAM; the start log warns about the shortfall.
+  `context.elastic_kv_ceiling` from `/v1/status`. Qwen4's native context is 1M; on this 16 GB card its
+  ceiling measured 802,816–873,984 tokens across loads because it follows free VRAM. The configured
+  655,360 caps the ceiling at 640K with about 1.7 GiB of KV headroom, so starts stay clean.
+  Qwen3.8-Flash-Next reports 262,144. If the ceiling drops below `max-context` after a config edit, lower
+  `max-context` or free VRAM; the start log names the shortfall.
 - **Add a model:** drop its pack in `basalt-models\`, add an entry with a unique alias and a `/models/…`
   path, then restart.
 - **Validate without a GPU:**
@@ -121,8 +124,8 @@ block into your existing config. Pick `basalt/qwen4` or `basalt/qwen38` in `/mod
 - **Reasoning variants:** no suffix is the server default; `#low` sends low effort with a 2,048-token
   reasoning budget; `#none` turns thinking off; `#budget` caps reasoning at 4,096 tokens. Thinking arrives in
   `reasoning_content`.
-- **Limits:** `limit.context` should match `max-context`, or the measured KV ceiling if lower. OpenCode's
-  compaction buffer is a global percentage and scales with each model's limit.
+- **Limits:** `limit.context` matches `max-context` (655,360 and 262,144) and must not exceed the measured
+  KV ceiling. OpenCode's compaction buffer is a global percentage and scales with each model's limit.
 
 Quick check from a terminal (each answers `ok`):
 

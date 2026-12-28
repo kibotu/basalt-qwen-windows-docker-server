@@ -27,7 +27,7 @@
             { "id": "none", "body": { "reasoning_effort": "none" } },
             { "id": "budget", "body": { "reasoning_budget_tokens": 4096 } }
           ],
-          "limit": { "context": 1048576, "input": 1044480, "output": 131072 }
+          "limit": { "context": 655360, "input": 651264, "output": 131072 }
         },
         "qwen38": {
           "name": "Qwen3.8 Flash Next (IQ3_XXS, Basalt)",

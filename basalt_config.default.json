@@ -6,7 +6,7 @@
       "model": "/models/Qwen4-35B-A3B-NVFP4.basalt",
       "gpu": "0",
       "kv": "int8",
-      "max-context": 1048576,
+      "max-context": 655360,
       "vision": "dynamic",
       "ple-io": "ram"
     },
